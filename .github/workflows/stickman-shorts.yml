@@ -257,7 +257,7 @@ jobs:
           import urllib.request,hashlib,zipfile,io,os
           u='https://drive.usercontent.google.com/download?id=1LodoXvVGhZIdGhFihdLWFDq4mkjtsl0w&export=download&confirm=t'
           b=urllib.request.urlopen(u,timeout=120).read()
-          assert hashlib.sha256(b).hexdigest()=='f8deb6c12f05128d6b944bfe1cefb7b32e108c11068fe91f559356d37ad6eb70','supplied project changed; stop rather than silently switch'
+          assert hashlib.sha256(b).hexdigest()=='d53ce0d8896c064da3f3d02bf1a695939e7a9f4bdb44caa5d03bd65f521fa6fb','supplied project changed; stop rather than silently switch'
           root='/home/runner/w/project'
           z=zipfile.ZipFile(io.BytesIO(b))
           for n in z.namelist():
