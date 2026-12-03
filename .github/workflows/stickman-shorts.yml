@@ -264,6 +264,15 @@ jobs:
               dest=os.path.realpath(os.path.join(root,n))
               assert dest.startswith(root+'/'),'unsafe archive path'
           z.extractall(root)
+          import shutil
+          # Owner re-zips with a top-level wrapper folder; flatten it to the project root.
+          if not os.path.exists(root+'/.claude/skills/animated-shorts/SKILL.md'):
+              subs=[d for d in os.listdir(root) if os.path.isdir(os.path.join(root,d))]
+              assert len(subs)==1,'unexpected archive layout: '+repr(subs)
+              w=os.path.join(root,subs[0])
+              for n in os.listdir(w):
+                  shutil.move(os.path.join(w,n),root)
+              os.rmdir(w)
           shutil_src=root+'/.claude/skills/animated-shorts/SKILL.md'
           open(root+'/SKILL.md','w').write(open(shutil_src).read())
           # Never reuse example narration or finished media in a new episode.
