@@ -1,0 +1,92 @@
+name: One-off upload - Hitler 15-min doc
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: hitler15-upload
+  cancel-in-progress: false
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    if: vars.YT_UPLOAD_ENABLE == 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch 39 master parts from Drive and reassemble
+        env:
+          EXPECT_MD5: 1c310b98f3b75e2b6ed2470559d8ca1f
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          IDS=(
+  "1_R9WnWL2F6tjgndi5c-4xgMV16Gma5Uo"
+  "1otE7fr8aglKG6xMfDVtKXrZ7_LTIEayZ"
+  "1EKcfySlz9PpQgB6vLs_iwfmfTtAIND6w"
+  "1wf2s46RrQvfoDVNUJcU1lVMRSD0qrBqX"
+  "1nf0yeGgCZY5nIQB1mz4UWLEKEgSxmyEk"
+  "1nUW1XUnH6ghR8a3hdh5v89MiDinvz7vp"
+  "1vak6GFJkDXTZFRbspaJnFSwUwcbvh73w"
+  "1AIIlsrRs1l-1t33vXKGLuW0QpDy-cQn8"
+  "1CiERP8Z8a8HyZLT6bbokOkphP4dl62Bm"
+  "1qMCfmVDkKFBybE_xeurtbCzguppOSmyI"
+  "1WNrLy8BkW6QWkuoAcS7dABW13-oPFqw_"
+  "1XlpfCUD1XkmcXUBXXju88DXsC8G55rFN"
+  "11i9UsoPew0kyKju3bWCJR2myqnhIzVC0"
+  "1002ImtCNXP4OPT3XrPAJ2vzvgkepITPz"
+  "1gg9rkzChcFzgiCsYzUm4ojUpV3p1834J"
+  "1t7i13Kbwd59dFnBiSUHEHCB53L3owyDX"
+  "1NEriKKbPCeFZjhNQVtNMpxgomOzPCwLT"
+  "1cckixP4mKh9oOkcrrkl9hzAwSsGuVY_t"
+  "18tnEAwgpeNcyn4VS24grN9nIyGgCnZOQ"
+  "1dHTWm2pAK3FFEpVJhcvZIq39O8VXNXrY"
+  "1NVfj_sOjjubW71V0JVC-yxDjqj83EzFX"
+  "1O1FC6l1JcQdXPGmYBRbT6IAiE4wBySTr"
+  "11tiXpBdFOPV_oMojKaMms6rMlUqoSt6O"
+  "1RD6cKrIHZCZdDa93bbmP6d9hSpit_kmr"
+  "1N48kPOjNbGtSqqEeFdSxYfFsqvml_62D"
+  "1j0odLlq9ZbKEEy1wMTkBQBgJyKpOGTD5"
+  "1dX7bmh4Qb66tfag2j8_zX7DgooP1w692"
+  "1dC26REHwjzSP33LAXccdCK6D7xij6ayg"
+  "1HvC5KSq_NJicMQVm0va0fAmopE9erKoT"
+  "1o2k55meB38szEErur1jpLrL1W8_vjhe2"
+  "1HXQjkuTDlRjS0vLKXgIu-oFkSCirpM7-"
+  "1kXFZXu5jfJ28u1PHAo254UHEgocs4Si0"
+  "1jw1b6B01lIy6reVD8-7t6ZwORAZSLplL"
+  "1DGgW1OHOy8vMUDoW702keQBTk8uY2nef"
+  "1CkZIzVAPZXvI9ivFK2-goKQLC5egmaB_"
+  "1bhdJiiD958fo8gRzWuU_ahCf3kc4RjR1"
+  "1DcR3PhWReEVSQ9YiVAdCGfh3Pi41lCNx"
+  "1JYD2mrxIxhy2roy01WRaxCbwSR1Xg_OH"
+  "1C9nNQY0euvwoYOQ-WgFMaYkKz7VxW8r3"
+          )
+          : > out/master15.mp4
+          for i in "${!IDS[@]}"; do
+            curl -fsSL --retry 3 "https://drive.usercontent.google.com/download?id=${IDS[$i]}&export=download&confirm=t" -o "out/part_$i"
+            cat "out/part_$i" >> out/master15.mp4
+            rm "out/part_$i"
+          done
+          echo "$EXPECT_MD5  out/master15.mp4" | md5sum -c -
+          ls -la out/master15.mp4
+      - name: Write metadata.json
+        run: |
+          cat > out/metadata.json <<'META'
+          {
+            "title": "The Life of Adolf Hitler | 15-Minute Documentary",
+            "description": "The life of Adolf Hitler, from a rejected artist in Vienna to the fall of the Third Reich. A 15-minute documentary.\n\nCredits\nMusic: \"Deliberate Thought\" by Kevin MacLeod (incompetech.com), licensed under Creative Commons BY 4.0.\nFootage: public-domain U.S. government films via archive.org - the Why We Fight series (The Nazis Strike; The Battle of Britain; War Comes to America; The Battle of Russia Parts 1 & 2), \"First Pictures: Invasion of France\" (1944), and Universal Newsreels (1933/1942/1945).\nScript and narration: original script, synthetic narration.",
+            "hashtags": ["history", "documentary", "ww2", "hitler", "worldwar2"]
+          }
+          META
+          python3 -c "import json; json.load(open('out/metadata.json')); print('metadata ok')"
+      - name: Upload (public)
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+        run: |
+          python3 scripts/upload_youtube.py --file out/master15.mp4 --metadata out/metadata.json --privacy public
+          cat out/youtube_result.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: youtube-result
+          path: out/youtube_result.json
